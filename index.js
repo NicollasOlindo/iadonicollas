@@ -12,6 +12,8 @@ const tokenKey = 'san-jwt';
 const apiBase = document.querySelector('meta[name="api-base-url"]')?.content.trim()
     || (['5500', '5501', '5502'].includes(window.location.port) ? 'http://localhost:3000' : '');
 let socket = null;
+const pessoasDigitando = new Set();
+let ultimoAvisoDigitacao = 0;
 
 async function respostaJson(res) {
     const corpo = await res.text();
@@ -87,6 +89,14 @@ function conectarSala() {
         addMsg(mensagem.texto, tipo, false, mensagem.usuario);
     });
     socket.on('erroChat', ({ erro }) => addMsg(erro, 'ia'));
+    socket.on('usuarioDigitando', ({ usuario, ativo }) => {
+        if (ativo) pessoasDigitando.add(usuario);
+        else pessoasDigitando.delete(usuario);
+        const nomes = [...pessoasDigitando];
+        document.getElementById('typingIndicator').textContent = nomes.length
+            ? `${nomes.join(', ')} ${nomes.length === 1 ? 'está digitando...' : 'estão digitando...'}`
+            : '';
+    });
     socket.on('connect_error', (error) => {
         atualizarConexaoSala(false);
         if (/Token JWT inválido|expirado/i.test(error.message)) {
@@ -149,6 +159,7 @@ async function enviar() {
             return;
         }
         campoTexto.value = '';
+        socket.emit('digitando', false);
         btnEnviar.disabled = true;
         socket.timeout(5000).emit('novaMensagem', { texto: pergunta }, (erro, resultado) => {
             btnEnviar.disabled = false;
@@ -216,6 +227,15 @@ btnEnviar.addEventListener('click', enviar);
 campoTexto.addEventListener('keypress', (event) => {
     if (event.key === 'Enter') enviar();
 });
+campoTexto.addEventListener('input', () => {
+    if (!socket?.connected || modoDocumento.checked || !campoTexto.value.trim()) return;
+    const agora = Date.now();
+    if (agora - ultimoAvisoDigitacao > 900) {
+        socket.emit('digitando', true);
+        ultimoAvisoDigitacao = agora;
+    }
+});
+campoTexto.addEventListener('blur', () => socket?.emit('digitando', false));
 btnLogin.addEventListener('click', autenticar);
 btnLimpar.addEventListener('click', mostrarEstadoVazio);
 modoDocumento.addEventListener('change', atualizarModoDocumento);

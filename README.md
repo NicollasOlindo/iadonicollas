@@ -13,6 +13,12 @@ O servidor se conecta ao MongoDB ao iniciar e o endpoint `/api/health` informa s
 
 O Socket.IO e o Express compartilham as opções de CORS. A sala exige um JWT válido no handshake, transmite o nome associado ao token, e atualiza o contador de usuários conectados. Mensagens comuns não acionam a IA.
 
+## Centro de comando e laboratório
+
+O link **Dashboard** abre `dashboard.html`. A rota `GET /api/analytics/tokens` só aceita JWTs com `role: "admin"`; defina `SAN_ADMIN_USER` com o mesmo valor de `SAN_USER` para tornar a conta configurada no ambiente administradora no primeiro login. Com MongoDB ativo, o perfil é persistido em `models/Usuario.js` e pode ser alterado diretamente no banco.
+
+As mensagens e os tokens usados pelo moderador são registrados em MongoDB. O painel mostra totais e consumo diário, e atualiza quando o servidor emite `novoGastoDeToken`. O link **Laboratório** abre os desafios jogáveis de Travessia do Rio e Torre de Hanói, ambos com cronômetro e contadores.
+
 ## Rota de documentos
 
 `POST /api/chat/documento` exige `Authorization: Bearer <token>` obtido em `POST /api/auth/login` com usuário e senha configurados no servidor. Envie `multipart/form-data` com os campos `documento` (PDF ou TXT) e `pergunta`.
